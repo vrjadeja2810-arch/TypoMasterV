@@ -24,19 +24,40 @@ app.get("/api/debug", (req, res) => {
   });
 });
 
+// Connect to MongoDB (Serverless Friendly Pattern)
+const mongoURI = process.env.MONGODB_URI || "mongodb://localhost:27017/typomasterv";
+let isConnected = false;
+
+app.use(async (req, res, next) => {
+  // If already connected, proceed to the route
+  if (isConnected || mongoose.connection.readyState === 1) {
+    isConnected = true;
+    return next();
+  }
+
+  try {
+    // Try to connect, fail fast (5 seconds) if it can't connect
+    const db = await mongoose.connect(mongoURI, {
+      serverSelectionTimeoutMS: 5000
+    });
+    isConnected = db.connections[0].readyState === 1;
+    console.log("Connected to MongoDB successfully");
+    next();
+  } catch (error) {
+    console.error("MongoDB Serverless Connection Error:", error);
+    // Return the actual error message so the frontend/user can see what failed
+    return res.status(500).json({ 
+      message: "Database connection failed", 
+      error: error.message 
+    });
+  }
+});
+
 // Routes
 app.use("/api/auth", require("./src/routes/auth"));
 
 app.use("/api/typing", require("./src/routes/typing"));
 app.use("/api/ai", require("./src/routes/ai"));
-
-// Connect to MongoDB
-const mongoURI = process.env.MONGODB_URI || "mongodb://localhost:27017/typomasterv";
-
-mongoose
-  .connect(mongoURI)
-  .then(() => console.log("Connected to MongoDB"))
-  .catch((err) => console.error("MongoDB connection error:", err));
 
 // Only start the Express server if we are not running on Vercel
 // Vercel serverless functions will simply export the app
