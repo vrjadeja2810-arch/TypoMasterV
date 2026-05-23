@@ -15,8 +15,18 @@ app.get("/", (req, res) => {
   res.send("TypoMasterV Backend API is running!");
 });
 
+app.get("/api/debug", (req, res) => {
+  res.json({
+    hasMongoURI: !!process.env.MONGODB_URI,
+    mongoURIStart: process.env.MONGODB_URI ? process.env.MONGODB_URI.substring(0, 15) + "..." : "NOT SET",
+    mongoConnectionState: mongoose.connection.readyState,
+    nodeEnv: process.env.NODE_ENV
+  });
+});
+
 // Routes
 app.use("/api/auth", require("./src/routes/auth"));
+
 app.use("/api/typing", require("./src/routes/typing"));
 app.use("/api/ai", require("./src/routes/ai"));
 
